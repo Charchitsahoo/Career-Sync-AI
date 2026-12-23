@@ -19,3 +19,10 @@ export const loginLimiter = createLimiter({
 });
 
 export const registerLimiter = createLimiter({ windowMs: 60 * 60 * 1000, limit: 20 });
+
+// Runs after requireAuth, so the limit follows the account, not the IP.
+export const uploadLimiter = createLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  keyGenerator: (req) => req.user.id,
+});

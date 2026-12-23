@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import Button from '../components/Button.jsx';
+import ResumeSection from '../components/ResumeSection.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export default function Dashboard() {
@@ -21,6 +22,9 @@ export default function Dashboard() {
         <h1 className="text-3xl font-bold tracking-tight break-words text-slate-900">
           Welcome, {user.name}
         </h1>
+
+        <ResumeSection />
+
         <h2 className="mt-10 text-lg font-semibold text-slate-900">Your account</h2>
         <dl className="mt-4 divide-y divide-slate-200 border-y border-slate-200">
           <div className="flex flex-wrap justify-between gap-x-4 py-4">
