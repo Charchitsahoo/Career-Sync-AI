@@ -1,22 +1,14 @@
-import { Link } from 'react-router-dom';
-import Button from '../components/Button.jsx';
+import AppHeader from '../components/AppHeader.jsx';
 import ResumeSection from '../components/ResumeSection.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export default function Dashboard() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const joined = new Date(user.createdAt).toLocaleDateString(undefined, { dateStyle: 'long' });
 
   return (
     <>
-      <header className="border-b border-slate-200">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-4">
-          <Link to="/" className="font-semibold text-teal-700">
-            CareerSync AI
-          </Link>
-          <Button onClick={logout}>Log out</Button>
-        </div>
-      </header>
+      <AppHeader />
 
       <main className="mx-auto max-w-4xl px-6 py-10">
         <h1 className="text-3xl font-bold tracking-tight break-words text-slate-900">

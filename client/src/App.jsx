@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { GuestRoute, ProtectedRoute } from './components/RouteGuards.jsx';
 import Dashboard from './pages/Dashboard.jsx';
@@ -5,6 +6,9 @@ import Home from './pages/Home.jsx';
 import Login from './pages/Login.jsx';
 import NotFound from './pages/NotFound.jsx';
 import Register from './pages/Register.jsx';
+
+// Loaded on demand because the chart library is large.
+const ResumeAnalysis = lazy(() => import('./pages/ResumeAnalysis.jsx'));
 
 export default function App() {
   return (
@@ -16,6 +20,14 @@ export default function App() {
       </Route>
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route
+          path="/resumes/:id/analysis"
+          element={
+            <Suspense fallback={<p className="p-6 text-slate-600">Loading</p>}>
+              <ResumeAnalysis />
+            </Suspense>
+          }
+        />
       </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>

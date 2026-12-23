@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import FileButton from './FileButton.jsx';
 import ResumeText from './ResumeText.jsx';
 
@@ -41,7 +42,7 @@ export default function ResumeItem({ resume, activityLabel, disabled, onReplace,
       <div className="mt-3 flex flex-wrap items-center gap-5">
         {confirming ? (
           <>
-            <span className="text-sm text-slate-800">Delete this resume permanently?</span>
+            <span className="text-sm text-slate-800">Permanently delete this resume and its analyses?</span>
             <button type="button" disabled={disabled} className={dangerClass} onClick={onDelete}>
               Delete
             </button>
@@ -57,6 +58,13 @@ export default function ResumeItem({ resume, activityLabel, disabled, onReplace,
           </>
         ) : (
           <>
+            <Link
+              to={`/resumes/${resume.id}/analysis`}
+              aria-label={`Analysis of ${name}`}
+              className={linkClass}
+            >
+              AI analysis
+            </Link>
             <button
               type="button"
               aria-expanded={showText}

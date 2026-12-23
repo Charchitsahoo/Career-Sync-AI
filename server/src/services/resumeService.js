@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import Analysis from '../models/Analysis.js';
 import Resume from '../models/Resume.js';
 import ApiError from '../utils/ApiError.js';
 import { extractResumeText } from './textExtractionService.js';
@@ -66,6 +67,11 @@ export async function replaceResume(userId, resumeId, file) {
 }
 
 export async function deleteResume(userId, resumeId) {
-  const { deletedCount } = await Resume.deleteOne(ownedBy(userId, resumeId));
-  if (deletedCount === 0) throw notFound();
+  const filter = ownedBy(userId, resumeId);
+  if (!(await Resume.exists(filter))) throw notFound();
+
+  // Analyses hold personal details, so they go with the resume. They go first:
+  // if this fails halfway, the resume is still there to delete again.
+  await Analysis.deleteMany({ user: userId, resume: resumeId });
+  await Resume.deleteOne(filter);
 }

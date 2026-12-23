@@ -6,7 +6,7 @@ function createLimiter(options) {
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     handler: (req, res, next) =>
-      next(new ApiError(429, 'Too many attempts. Please wait a few minutes and try again.')),
+      next(new ApiError(429, 'Too many attempts. Please wait a while and try again.')),
     ...options,
   });
 }
@@ -24,5 +24,12 @@ export const registerLimiter = createLimiter({ windowMs: 60 * 60 * 1000, limit: 
 export const uploadLimiter = createLimiter({
   windowMs: 15 * 60 * 1000,
   limit: 30,
+  keyGenerator: (req) => req.user.id,
+});
+
+// Each analysis can use paid or limited Gemini quota.
+export const analysisLimiter = createLimiter({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
   keyGenerator: (req) => req.user.id,
 });
