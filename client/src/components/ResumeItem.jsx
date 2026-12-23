@@ -42,7 +42,7 @@ export default function ResumeItem({ resume, activityLabel, disabled, onReplace,
       <div className="mt-3 flex flex-wrap items-center gap-5">
         {confirming ? (
           <>
-            <span className="text-sm text-slate-800">Permanently delete this resume and its analyses?</span>
+            <span className="text-sm text-slate-800">Permanently delete this resume, its analyses and its learning roadmaps?</span>
             <button type="button" disabled={disabled} className={dangerClass} onClick={onDelete}>
               Delete
             </button>

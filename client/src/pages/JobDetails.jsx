@@ -72,6 +72,14 @@ function JobContent({ data }) {
       <div className="flex flex-wrap items-center gap-3">
         {job.isOpen && <ApplyLink job={job} />}
         <SaveButton job={job} />
+        {resume && (
+          <Link
+            to={`/skill-gaps?jobId=${job.id}&resumeId=${resume.id}`}
+            className="px-2 py-2 text-sm font-medium text-teal-700 underline"
+          >
+            Analyze skill gaps
+          </Link>
+        )}
       </div>
 
       {match ? (

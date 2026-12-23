@@ -12,6 +12,8 @@ import Jobs from './pages/Jobs.jsx';
 import Login from './pages/Login.jsx';
 import NotFound from './pages/NotFound.jsx';
 import Register from './pages/Register.jsx';
+import SkillGap from './pages/SkillGap.jsx';
+import SkillGaps from './pages/SkillGaps.jsx';
 
 // Loaded on demand because the chart library is large.
 const ResumeAnalysis = lazy(() => import('./pages/ResumeAnalysis.jsx'));
@@ -30,6 +32,8 @@ export default function App() {
         <Route path="/ats/:id" element={<AtsReport />} />
         <Route path="/jobs" element={<Jobs />} />
         <Route path="/jobs/:id" element={<JobDetails />} />
+        <Route path="/skill-gaps" element={<SkillGaps />} />
+        <Route path="/skill-gaps/:id" element={<SkillGap />} />
         <Route element={<AdminRoute />}>
           <Route path="/admin/jobs" element={<AdminJobs />} />
           <Route path="/admin/jobs/new" element={<AdminJobForm />} />

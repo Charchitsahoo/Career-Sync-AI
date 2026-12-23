@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import Job from '../models/Job.js';
 import JobMatch from '../models/JobMatch.js';
 import SavedJob from '../models/SavedJob.js';
+import SkillGap from '../models/SkillGap.js';
 import ApiError from '../utils/ApiError.js';
 import hashText from '../utils/hashText.js';
 
@@ -86,7 +87,12 @@ export async function updateJob(jobId, input) {
 export async function deleteJob(jobId) {
   await findJob(jobId);
   // References go first: if this fails halfway, the job can be deleted again.
-  await Promise.all([SavedJob.deleteMany({ job: jobId }), JobMatch.deleteMany({ job: jobId })]);
+  await Promise.all([
+    SavedJob.deleteMany({ job: jobId }),
+    JobMatch.deleteMany({ job: jobId }),
+    // People keep their roadmap, just without the link to the job.
+    SkillGap.updateMany({ job: jobId }, { $set: { job: null } }),
+  ]);
   await Job.deleteOne({ _id: jobId });
 }
 

@@ -24,6 +24,9 @@ export default function AppHeader() {
           <NavLink to="/jobs" className={navClass}>
             Jobs
           </NavLink>
+          <NavLink to="/skill-gaps" className={navClass}>
+            Skill gaps
+          </NavLink>
           {user.isAdmin && (
             <NavLink to="/admin/jobs" className={navClass}>
               Manage jobs
