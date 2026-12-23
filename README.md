@@ -23,7 +23,7 @@ Scores are AI-generated estimates. They are not scores from an employer's applic
 
 | Part | Tools |
 | --- | --- |
-| Frontend | React 19, Vite, React Router, Tailwind CSS, Recharts, Axios |
+| Frontend | React 19, Vite, React Router, Tailwind CSS, Motion, Recharts, Axios |
 | Backend | Node.js 24, Express 5, Zod, Multer, Helmet |
 | Database | MongoDB Atlas with Mongoose |
 | AI | Google Gemini API |

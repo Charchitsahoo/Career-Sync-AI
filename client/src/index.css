@@ -1,1 +1,15 @@
 @import "tailwindcss";
+
+/* Landing page colours. The app itself uses Tailwind's teal and slate. */
+@theme {
+  --color-ink-950: #05080f;
+  --color-ink-900: #0a101c;
+  --color-ink-800: #111a2a;
+  --color-ink-700: #1c283c;
+  --color-frost: #eaf2fb;
+  --color-mist: #a3b3c7;
+  --color-mint: #6ef3d6;
+  --color-ice: #8fd0ff;
+  --color-ember: #ffc46b;
+  --font-display: "Mona Sans Variable", ui-sans-serif, system-ui, sans-serif;
+}

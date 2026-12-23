@@ -1,10 +1,12 @@
-import { lazy } from 'react';
+import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { AdminRoute, GuestRoute, ProtectedRoute } from './components/RouteGuards.jsx';
-import Home from './pages/Home.jsx';
 import Login from './pages/Login.jsx';
 import NotFound from './pages/NotFound.jsx';
 import Register from './pages/Register.jsx';
+
+// Downloaded separately, so the app never loads the landing page's animations.
+const Home = lazy(() => import('./pages/Home.jsx'));
 
 // Pages for logged-in users are downloaded when first opened, which keeps the
 // first visit fast. AppLayout shows a placeholder meanwhile.
@@ -29,7 +31,14 @@ const SkillGaps = lazy(() => import('./pages/SkillGaps.jsx'));
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<Home />} />
+      <Route
+        path="/"
+        element={
+          <Suspense fallback={<div className="min-h-screen bg-ink-950" />}>
+            <Home />
+          </Suspense>
+        }
+      />
       <Route element={<GuestRoute />}>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
