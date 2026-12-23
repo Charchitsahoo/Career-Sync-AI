@@ -1,0 +1,21 @@
+import { rateLimit } from 'express-rate-limit';
+import ApiError from '../utils/ApiError.js';
+
+function createLimiter(options) {
+  return rateLimit({
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    handler: (req, res, next) =>
+      next(new ApiError(429, 'Too many attempts. Please wait a few minutes and try again.')),
+    ...options,
+  });
+}
+
+// Slows password guessing. Successful logins do not count.
+export const loginLimiter = createLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+});
+
+export const registerLimiter = createLimiter({ windowMs: 60 * 60 * 1000, limit: 20 });

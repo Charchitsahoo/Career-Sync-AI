@@ -1,4 +1,7 @@
+import { Link } from 'react-router-dom';
+import Button, { buttonClass } from '../components/Button.jsx';
 import StatusRow from '../components/StatusRow.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import useHealth from '../hooks/useHealth.js';
 
 function getApiStatus({ loading, health }) {
@@ -16,6 +19,7 @@ function getDatabaseStatus({ loading, health }) {
 
 export default function Home() {
   const { refresh, ...state } = useHealth();
+  const { status } = useAuth();
 
   return (
     <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-6 py-12">
@@ -24,19 +28,31 @@ export default function Home() {
         Understand your resume, close skill gaps and find jobs that fit.
       </p>
 
+      <nav aria-label="Account" className="mt-6 flex items-center gap-5">
+        {status === 'guest' ? (
+          <>
+            <Link to="/register" className={buttonClass}>
+              Create account
+            </Link>
+            <Link to="/login" className="text-sm font-medium text-teal-700 underline">
+              Log in
+            </Link>
+          </>
+        ) : (
+          <Link to="/dashboard" className={buttonClass}>
+            Go to dashboard
+          </Link>
+        )}
+      </nav>
+
       <section aria-labelledby="status-heading" className="mt-10">
         <div className="flex items-center justify-between">
           <h2 id="status-heading" className="text-lg font-semibold text-slate-900">
             System status
           </h2>
-          <button
-            type="button"
-            onClick={refresh}
-            disabled={state.loading}
-            className="rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:opacity-60"
-          >
+          <Button onClick={refresh} disabled={state.loading}>
             Check again
-          </button>
+          </Button>
         </div>
 
         <dl aria-live="polite" className="mt-4 divide-y divide-slate-200 border-y border-slate-200">
