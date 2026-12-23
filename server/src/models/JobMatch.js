@@ -17,5 +17,6 @@ const jobMatchSchema = new mongoose.Schema(
 );
 
 jobMatchSchema.index({ resume: 1, job: 1 }, { unique: true });
+jobMatchSchema.index({ job: 1 }); // for deleting a job
 
 export default mongoose.model('JobMatch', jobMatchSchema);

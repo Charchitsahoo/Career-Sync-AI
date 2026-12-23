@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import Button from './Button.jsx';
@@ -17,8 +18,17 @@ export function ProtectedRoute() {
   const { status, error, retry } = useAuth();
   const location = useLocation();
 
-  if (status === 'authenticated') return <Outlet />;
-  if (status === 'guest') return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (status === 'authenticated') {
+    return (
+      <Suspense fallback={<SessionStatus />}>
+        <Outlet />
+      </Suspense>
+    );
+  }
+  if (status === 'guest') {
+    const from = location.pathname + location.search;
+    return <Navigate to="/login" replace state={{ from }} />;
+  }
   return <SessionStatus error={error} retry={retry} />;
 }
 

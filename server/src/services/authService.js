@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs';
+import mongoose from 'mongoose';
 import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 import { createToken, readToken } from './tokenService.js';
@@ -6,9 +7,10 @@ import { createToken, readToken } from './tokenService.js';
 const HASH_ROUNDS = 12;
 const DUPLICATE_KEY = 11000;
 
-// Compared against when the email is unknown, so response time does not
-// reveal which emails have accounts.
-const DUMMY_HASH = bcrypt.hashSync('no-such-user', HASH_ROUNDS);
+// The hash of a random value nobody knows, made with HASH_ROUNDS. Compared
+// against when the email is unknown, so response time does not reveal which
+// emails have accounts.
+const DUMMY_HASH = '$2b$12$gFOG.2HBWslt/MKfF8CHreGpbxFzPQW/Wp7jx0QzLQ.ec1AMoczA.';
 
 const toPublicUser = (user) => ({
   id: user.id,
@@ -55,7 +57,7 @@ export async function updateName(userId, name) {
 
 export async function getUserFromToken(token) {
   const userId = readToken(token);
-  const user = userId && (await User.findById(userId));
+  const user = mongoose.isObjectIdOrHexString(userId) && (await User.findById(userId));
 
   if (!user) throw new ApiError(401, 'Your session has expired. Please log in again.');
   return toPublicUser(user);

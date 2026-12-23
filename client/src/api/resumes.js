@@ -1,6 +1,6 @@
 import apiClient from './client.js';
 
-const UPLOAD_TIMEOUT_MS = 90_000;
+const UPLOAD_TIMEOUT_MS = 120_000;
 
 function sendFile(method, url, file, onUploaded) {
   const body = new FormData();

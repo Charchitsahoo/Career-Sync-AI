@@ -8,12 +8,13 @@ const FIELDS = [
 ];
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, error } = useAuth(); // error: why the last session ended
   const { state } = useLocation();
 
   return (
     <AuthForm
       title="Log in"
+      notice={error}
       fields={FIELDS}
       submitLabel="Log in"
       busyLabel="Logging in"

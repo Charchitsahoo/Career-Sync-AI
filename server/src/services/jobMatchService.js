@@ -9,7 +9,7 @@ import { findTrackedJob } from './applicationService.js';
 import { generateJson } from './geminiService.js';
 import { buildQuickMatch, buildReviewedMatch, createSkillChecker } from './jobScoring.js';
 import { findJob, toPublicJob } from './jobService.js';
-import { getResumeWithText, listResumes } from './resumeService.js';
+import { getLatestResumeWithText, getResumeWithText } from './resumeService.js';
 
 const PAGE_SIZE = 10;
 // Match sorting scores jobs in memory, so it covers the newest jobs only.
@@ -18,10 +18,11 @@ const NEWEST_FIRST = { createdAt: -1, _id: -1 };
 
 // The chosen resume, or the latest one. Null if the user has none.
 async function loadResume(userId, resumeId) {
-  const id = resumeId ?? (await listResumes(userId))[0]?.id;
-  if (!id) return null;
+  const resume = resumeId
+    ? await getResumeWithText(userId, resumeId)
+    : await getLatestResumeWithText(userId);
+  if (!resume) return null;
 
-  const resume = await getResumeWithText(userId, id);
   return { ...resume, hash: hashText(resume.text), hasSkill: createSkillChecker(resume.text) };
 }
 

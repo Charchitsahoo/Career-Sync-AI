@@ -10,5 +10,6 @@ const savedJobSchema = new mongoose.Schema(
 
 // The database itself prevents duplicate saves.
 savedJobSchema.index({ user: 1, job: 1 }, { unique: true });
+savedJobSchema.index({ job: 1 }); // for deleting a job
 
 export default mongoose.model('SavedJob', savedJobSchema);

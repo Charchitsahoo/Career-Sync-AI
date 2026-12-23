@@ -5,6 +5,7 @@ import {
   register,
   updateCurrentUser,
 } from '../controllers/authController.js';
+import noStore from '../middleware/noStore.js';
 import { loginLimiter, registerLimiter } from '../middleware/rateLimiters.js';
 import requireAuth from '../middleware/requireAuth.js';
 import requireDatabase from '../middleware/requireDatabase.js';
@@ -14,7 +15,7 @@ import { accountSchema } from '../schemas/accountSchema.js';
 
 const router = Router();
 
-router.use(requireDatabase);
+router.use(requireDatabase, noStore);
 
 router.post('/register', validateRegister, registerLimiter, register);
 router.post('/login', validateLogin, loginLimiter, login);

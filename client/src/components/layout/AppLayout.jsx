@@ -1,10 +1,22 @@
 import { Menu, X } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { Link, Outlet, useLocation, useNavigationType } from 'react-router-dom';
+import ErrorBoundary from '../ErrorBoundary.jsx';
+import Skeleton from '../Skeleton.jsx';
 import Sidebar from './Sidebar.jsx';
 
 const iconButtonClass =
   'rounded-md p-2 text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-teal-700';
+
+function PagePlaceholder() {
+  return (
+    <div role="status" className="mx-auto max-w-4xl space-y-6 px-6 py-10">
+      <span className="sr-only">Loading page</span>
+      <Skeleton className="h-9 w-64" />
+      <Skeleton className="h-72" />
+    </div>
+  );
+}
 
 // The frame around every page for logged-in users.
 export default function AppLayout() {
@@ -56,7 +68,12 @@ export default function AppLayout() {
         <Sidebar />
       </dialog>
 
-      <Outlet />
+      {/* The key clears an error when the user opens another page. */}
+      <ErrorBoundary key={pathname}>
+        <Suspense fallback={<PagePlaceholder />}>
+          <Outlet />
+        </Suspense>
+      </ErrorBoundary>
     </div>
   );
 }

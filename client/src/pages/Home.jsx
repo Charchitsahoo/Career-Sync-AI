@@ -1,25 +1,27 @@
+import { Briefcase, ClipboardList, FileText, ScanSearch, TrendingUp } from 'lucide-react';
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import Button, { buttonClass } from '../components/Button.jsx';
-import StatusRow from '../components/StatusRow.jsx';
+import { fetchHealth } from '../api/health.js';
+import { buttonClass } from '../components/Button.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
-import useHealth from '../hooks/useHealth.js';
 
-function getApiStatus({ loading, health }) {
-  if (loading) return { value: 'Checking', tone: 'pending' };
-  return health ? { value: 'Connected', tone: 'ok' } : { value: 'Unavailable', tone: 'error' };
-}
-
-function getDatabaseStatus({ loading, health }) {
-  if (loading) return { value: 'Checking', tone: 'pending' };
-  if (!health) return { value: 'Unknown', tone: 'pending' };
-  if (health.database === 'connected') return { value: 'Connected', tone: 'ok' };
-  if (health.database === 'connecting') return { value: 'Connecting', tone: 'warning' };
-  return { value: 'Not connected', tone: 'warning' };
-}
+const FEATURES = [
+  [FileText, 'Resume analysis', 'Get a score, strengths, weaknesses and specific improvements.'],
+  [ScanSearch, 'ATS checker', 'See which keywords and skills a job asks for that you leave out.'],
+  [Briefcase, 'Job matching', 'Compare your skills with job listings and save the good ones.'],
+  [TrendingUp, 'Skill gaps', 'Follow a learning roadmap for the role you want.'],
+  [ClipboardList, 'Application tracker', 'Move each application from saved to offered.'],
+];
 
 export default function Home() {
-  const { refresh, ...state } = useHealth();
   const { status } = useAuth();
+
+  // Wakes a sleeping server while the visitor reads, so logging in is quick.
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchHealth(controller.signal).catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   return (
     <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-6 py-12">
@@ -45,27 +47,20 @@ export default function Home() {
         )}
       </nav>
 
-      <section aria-labelledby="status-heading" className="mt-10">
-        <div className="flex items-center justify-between">
-          <h2 id="status-heading" className="text-lg font-semibold text-slate-900">
-            System status
-          </h2>
-          <Button onClick={refresh} disabled={state.loading}>
-            Check again
-          </Button>
-        </div>
-
-        <dl aria-live="polite" className="mt-4 divide-y divide-slate-200 border-y border-slate-200">
-          <StatusRow label="Backend API" {...getApiStatus(state)} />
-          <StatusRow label="MongoDB" {...getDatabaseStatus(state)} />
-        </dl>
-
-        {state.error && (
-          <p role="alert" className="mt-4 text-sm text-red-700">
-            {state.error}
-          </p>
-        )}
-      </section>
+      <ul className="mt-10 divide-y divide-slate-200 border-y border-slate-200">
+        {FEATURES.map(([Icon, name, description]) => (
+          <li key={name} className="flex gap-4 py-4">
+            <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-teal-700" />
+            <div>
+              <h2 className="font-semibold text-slate-900">{name}</h2>
+              <p className="text-slate-600">{description}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-6 text-sm text-slate-600">
+        Scores are AI-generated estimates, not scores from an employer&apos;s ATS.
+      </p>
     </main>
   );
 }

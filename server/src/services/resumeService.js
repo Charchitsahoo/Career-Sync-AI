@@ -45,6 +45,11 @@ export async function getResumeWithText(userId, resumeId) {
   return { ...toPublicResume(resume), text: resume.text };
 }
 
+export async function getLatestResumeWithText(userId) {
+  const resume = await Resume.findOne({ user: userId }).sort({ uploadedAt: -1 }).select('+text');
+  return resume && { ...toPublicResume(resume), text: resume.text };
+}
+
 export async function createResume(userId, file) {
   if ((await Resume.countDocuments({ user: userId })) >= MAX_RESUMES_PER_USER) {
     throw new ApiError(

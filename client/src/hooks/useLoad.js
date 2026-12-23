@@ -18,5 +18,13 @@ export default function useLoad(load) {
     return () => controller.abort();
   }, [load, attempt]);
 
-  return { ...state, reload: () => setAttempt((current) => current + 1) };
+  function reload() {
+    // Data already on the page stays until the new data arrives.
+    setState((current) =>
+      current.data ? current : { status: 'loading', data: null, error: null },
+    );
+    setAttempt((current) => current + 1);
+  }
+
+  return { ...state, reload };
 }

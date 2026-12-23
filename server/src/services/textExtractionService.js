@@ -41,11 +41,20 @@ function runWorker(bytes, fileType) {
   });
 }
 
-// One file at a time keeps memory use within a small server's limits.
+// One file at a time keeps memory use within a small server's limits. Waiting
+// files are held in memory too, so there is a limit on those as well.
+const MAX_WAITING = 10;
 let queue = Promise.resolve();
+let waiting = 0;
 
 function runInTurn(task) {
-  const result = queue.then(task);
+  if (waiting >= MAX_WAITING) {
+    throw new ApiError(503, 'Many resumes are being processed right now. Please try again in a minute.');
+  }
+  waiting += 1;
+  const result = queue.then(task).finally(() => {
+    waiting -= 1;
+  });
   queue = result.catch(() => {});
   return result;
 }

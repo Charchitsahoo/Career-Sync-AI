@@ -1,10 +1,11 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { fetchCurrentUser, loginUser, registerUser, updateCurrentUser } from '../api/auth.js';
 import { setSessionExpiredHandler } from '../api/client.js';
-import { clearToken, getToken, saveToken } from '../api/tokenStorage.js';
+import { clearToken, getToken, onTokenChangedElsewhere, saveToken } from '../api/tokenStorage.js';
 
 const AuthContext = createContext(null);
 const GUEST = { status: 'guest', user: null, error: null };
+const EXPIRED = { ...GUEST, error: 'Your session has expired. Please log in again.' };
 
 // status is 'loading', 'guest', 'authenticated' or 'error'
 export function AuthProvider({ children }) {
@@ -13,14 +14,17 @@ export function AuthProvider({ children }) {
     getToken() ? { status: 'loading', user: null, error: null } : GUEST,
   );
 
-  function logout() {
+  function endSession(nextState) {
     clearToken();
-    setState(GUEST);
+    setState(nextState);
   }
+
+  // Another tab may now belong to someone else, so start again with its account.
+  useEffect(() => onTokenChangedElsewhere(() => window.location.reload()), []);
 
   // Restore the session after a page refresh.
   useEffect(() => {
-    setSessionExpiredHandler(logout);
+    setSessionExpiredHandler(() => endSession(EXPIRED));
     if (!getToken()) return undefined;
 
     const controller = new AbortController();
@@ -48,7 +52,7 @@ export function AuthProvider({ children }) {
       const user = await updateCurrentUser({ name });
       setState((current) => ({ ...current, user }));
     },
-    logout,
+    logout: () => endSession(GUEST),
     retry: () => {
       setState({ status: 'loading', user: null, error: null });
       setAttempt((current) => current + 1);

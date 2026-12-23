@@ -1,29 +1,30 @@
-import { lazy, Suspense } from 'react';
+import { lazy } from 'react';
 import { Route, Routes } from 'react-router-dom';
-import AppLayout from './components/layout/AppLayout.jsx';
 import { AdminRoute, GuestRoute, ProtectedRoute } from './components/RouteGuards.jsx';
-import AdminJobForm from './pages/AdminJobForm.jsx';
-import AdminJobs from './pages/AdminJobs.jsx';
-import Applications from './pages/Applications.jsx';
-import AtsChecker from './pages/AtsChecker.jsx';
-import AtsCompare from './pages/AtsCompare.jsx';
-import AtsReport from './pages/AtsReport.jsx';
-import Dashboard from './pages/Dashboard.jsx';
-import EditApplication from './pages/EditApplication.jsx';
 import Home from './pages/Home.jsx';
-import JobDetails from './pages/JobDetails.jsx';
-import Jobs from './pages/Jobs.jsx';
 import Login from './pages/Login.jsx';
-import NewApplication from './pages/NewApplication.jsx';
 import NotFound from './pages/NotFound.jsx';
 import Register from './pages/Register.jsx';
-import Resumes from './pages/Resumes.jsx';
-import Settings from './pages/Settings.jsx';
-import SkillGap from './pages/SkillGap.jsx';
-import SkillGaps from './pages/SkillGaps.jsx';
 
-// Loaded on demand because the chart library is large.
+// Pages for logged-in users are downloaded when first opened, which keeps the
+// first visit fast. AppLayout shows a placeholder meanwhile.
+const AppLayout = lazy(() => import('./components/layout/AppLayout.jsx'));
+const AdminJobForm = lazy(() => import('./pages/AdminJobForm.jsx'));
+const AdminJobs = lazy(() => import('./pages/AdminJobs.jsx'));
+const Applications = lazy(() => import('./pages/Applications.jsx'));
+const AtsChecker = lazy(() => import('./pages/AtsChecker.jsx'));
+const AtsCompare = lazy(() => import('./pages/AtsCompare.jsx'));
+const AtsReport = lazy(() => import('./pages/AtsReport.jsx'));
+const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
+const EditApplication = lazy(() => import('./pages/EditApplication.jsx'));
+const JobDetails = lazy(() => import('./pages/JobDetails.jsx'));
+const Jobs = lazy(() => import('./pages/Jobs.jsx'));
+const NewApplication = lazy(() => import('./pages/NewApplication.jsx'));
 const ResumeAnalysis = lazy(() => import('./pages/ResumeAnalysis.jsx'));
+const Resumes = lazy(() => import('./pages/Resumes.jsx'));
+const Settings = lazy(() => import('./pages/Settings.jsx'));
+const SkillGap = lazy(() => import('./pages/SkillGap.jsx'));
+const SkillGaps = lazy(() => import('./pages/SkillGaps.jsx'));
 
 export default function App() {
   return (
@@ -37,6 +38,7 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/resumes" element={<Resumes />} />
+          <Route path="/resumes/:id/analysis" element={<ResumeAnalysis />} />
           <Route path="/ats" element={<AtsChecker />} />
           <Route path="/ats/compare" element={<AtsCompare />} />
           <Route path="/ats/:id" element={<AtsReport />} />
@@ -53,14 +55,6 @@ export default function App() {
             <Route path="/admin/jobs/new" element={<AdminJobForm />} />
             <Route path="/admin/jobs/:id" element={<AdminJobForm />} />
           </Route>
-          <Route
-            path="/resumes/:id/analysis"
-            element={
-              <Suspense fallback={<p className="p-6 text-slate-600">Loading</p>}>
-                <ResumeAnalysis />
-              </Suspense>
-            }
-          />
         </Route>
       </Route>
       <Route path="*" element={<NotFound />} />
