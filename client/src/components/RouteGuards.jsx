@@ -22,6 +22,12 @@ export function ProtectedRoute() {
   return <SessionStatus error={error} retry={retry} />;
 }
 
+// Hides admin pages. The server enforces the rule.
+export function AdminRoute() {
+  const { user } = useAuth();
+  return user.isAdmin ? <Outlet /> : <Navigate to="/dashboard" replace />;
+}
+
 // For login and register. Also sends users onward right after they log in.
 export function GuestRoute() {
   const { status, error, retry } = useAuth();

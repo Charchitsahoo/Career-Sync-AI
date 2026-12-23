@@ -39,3 +39,9 @@ export const atsReportLimiter = createLimiter({
   limit: 10,
   keyGenerator: (req) => req.user.id,
 });
+
+export const jobMatchLimiter = createLimiter({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  keyGenerator: (req) => req.user.id,
+});

@@ -14,6 +14,7 @@ const toPublicUser = (user) => ({
   id: user.id,
   name: user.name,
   email: user.email,
+  isAdmin: user.isAdmin === true,
   createdAt: user.createdAt,
 });
 
