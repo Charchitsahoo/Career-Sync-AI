@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { GuestRoute, ProtectedRoute } from './components/RouteGuards.jsx';
+import AtsChecker from './pages/AtsChecker.jsx';
+import AtsReport from './pages/AtsReport.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Home from './pages/Home.jsx';
 import Login from './pages/Login.jsx';
@@ -20,6 +22,8 @@ export default function App() {
       </Route>
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/ats" element={<AtsChecker />} />
+        <Route path="/ats/:id" element={<AtsReport />} />
         <Route
           path="/resumes/:id/analysis"
           element={

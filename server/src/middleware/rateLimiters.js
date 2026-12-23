@@ -33,3 +33,9 @@ export const analysisLimiter = createLimiter({
   limit: 10,
   keyGenerator: (req) => req.user.id,
 });
+
+export const atsReportLimiter = createLimiter({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  keyGenerator: (req) => req.user.id,
+});

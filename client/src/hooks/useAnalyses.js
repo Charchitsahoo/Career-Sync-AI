@@ -6,7 +6,7 @@ export default function useAnalyses(resumeId) {
   const [overview, setOverview] = useState({ status: 'loading', data: null, error: null });
   const [selectedId, setSelectedId] = useState(null);
   const [analysis, setAnalysis] = useState({ data: null, error: null });
-  const [run, setRun] = useState({ busy: false, error: null });
+  const [run, setRun] = useState({ busy: false, error: null, done: false });
 
   // The resume, its history, and which analysis to show first.
   useEffect(() => {
@@ -43,15 +43,15 @@ export default function useAnalyses(resumeId) {
   }, [resumeId, selectedId, loadedId, attempt]);
 
   async function analyze() {
-    setRun({ busy: true, error: null });
+    setRun({ busy: true, error: null, done: false });
     try {
       const data = await api.createAnalysis(resumeId);
       setAnalysis({ data, error: null });
       setSelectedId(data.id);
       setAttempt((current) => current + 1);
-      setRun({ busy: false, error: null });
+      setRun({ busy: false, error: null, done: true });
     } catch (error) {
-      setRun({ busy: false, error: error.message });
+      setRun({ busy: false, error: error.message, done: false });
     }
   }
 

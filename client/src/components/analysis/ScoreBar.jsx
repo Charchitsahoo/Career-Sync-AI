@@ -5,7 +5,7 @@ export default function ScoreBar({ label, score }) {
     <div>
       <div className="flex items-baseline justify-between gap-4 text-sm">
         <span className="font-medium text-slate-900">{label}</span>
-        <span className="text-slate-600">
+        <span className="shrink-0 text-slate-600">
           {getScoreBand(score)}{' '}
           <span className="ml-1 font-semibold text-slate-900 tabular-nums">{score}</span>
         </span>

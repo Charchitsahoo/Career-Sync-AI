@@ -2,11 +2,11 @@ import ScoreBar from './ScoreBar.jsx';
 import getScoreBand from './scoreBand.js';
 
 const CATEGORIES = [
-  ['skills', 'Skills'],
+  ['technicalSkills', 'Technical skills'],
   ['experience', 'Experience'],
   ['projects', 'Projects'],
   ['education', 'Education'],
-  ['presentation', 'Structure and presentation'],
+  ['structure', 'Resume structure'],
 ];
 
 export default function ScoreOverview({ scores, summary }) {

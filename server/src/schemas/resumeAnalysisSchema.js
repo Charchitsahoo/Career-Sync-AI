@@ -11,11 +11,11 @@ export const resumeAnalysisSchema = z.object({
   summary: text.describe('Two or three sentences on how the resume comes across'),
   scores: z.object({
     overall: score('Overall quality, consistent with the category scores'),
-    skills: score('Relevance, depth and evidence of skills'),
+    technicalSkills: score('Relevance, depth and evidence of technical skills'),
     experience: score('Quality and impact of work experience'),
     projects: score('Quality and impact of projects'),
     education: score('Clarity and completeness of education'),
-    presentation: score('Structure, order, clarity and wording of the text'),
+    structure: score('Structure, order, clarity and wording of the text'),
   }),
   technicalSkills: textList('Technical skills stated in the resume'),
   softSkills: textList('Soft skills stated or clearly shown in the resume'),

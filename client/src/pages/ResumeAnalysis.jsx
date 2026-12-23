@@ -75,6 +75,11 @@ function AnalysisContent({ resumeId }) {
       <p className="mt-2 break-all text-slate-600">{resume.originalName}</p>
 
       <div className="mt-8 space-y-6">
+        {run.done && (
+          <p role="status" className="rounded-md bg-teal-50 px-3 py-2 text-sm text-teal-900">
+            Analysis complete. The results are saved, so you can come back to them any time.
+          </p>
+        )}
         {!currentAnalysisId && (
           <AnalyzePanel hasHistory={history.length > 0} run={run} onAnalyze={analyze} />
         )}

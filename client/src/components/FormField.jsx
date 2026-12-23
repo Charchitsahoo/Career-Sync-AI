@@ -1,4 +1,12 @@
-export default function FormField({ label, name, error, hint, ...inputProps }) {
+// `as` can be 'textarea' or 'select'.
+export default function FormField({
+  label,
+  name,
+  error,
+  hint,
+  as: Control = 'input',
+  ...inputProps
+}) {
   const message = error || hint;
 
   return (
@@ -6,7 +14,7 @@ export default function FormField({ label, name, error, hint, ...inputProps }) {
       <label htmlFor={name} className="block text-sm font-medium text-slate-800">
         {label}
       </label>
-      <input
+      <Control
         id={name}
         name={name}
         aria-invalid={Boolean(error)}
