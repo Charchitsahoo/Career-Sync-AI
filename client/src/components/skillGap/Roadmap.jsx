@@ -132,7 +132,7 @@ export default function Roadmap({ skillGap, onChange }) {
           {HOURS_A_WEEK} hours a week. The plan is AI-generated and does not guarantee a job.
         </p>
         {error && (
-          <p role="alert" className="sticky top-4 z-10 mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+          <p role="alert" className="sticky top-16 z-10 lg:top-4 mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
             {error}
           </p>
         )}

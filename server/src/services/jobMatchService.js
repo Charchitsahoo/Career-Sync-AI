@@ -4,6 +4,8 @@ import SavedJob from '../models/SavedJob.js';
 import { buildJobMatchPrompt } from '../prompts/jobMatchPrompt.js';
 import { jobMatchSchema } from '../schemas/jobMatchSchema.js';
 import hashText from '../utils/hashText.js';
+import { containsText, getPageInfo } from '../utils/queries.js';
+import { findTrackedJob } from './applicationService.js';
 import { generateJson } from './geminiService.js';
 import { buildQuickMatch, buildReviewedMatch, createSkillChecker } from './jobScoring.js';
 import { findJob, toPublicJob } from './jobService.js';
@@ -23,11 +25,6 @@ async function loadResume(userId, resumeId) {
   return { ...resume, hash: hashText(resume.text), hasSkill: createSkillChecker(resume.text) };
 }
 
-const contains = (text) => ({
-  $regex: text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
-  $options: 'i',
-});
-
 async function buildFilter(user, query) {
   const filter = {};
 
@@ -40,10 +37,10 @@ async function buildFilter(user, query) {
   }
 
   if (query.search) {
-    const search = contains(query.search);
+    const search = containsText(query.search);
     filter.$or = [{ title: search }, { company: search }, { location: search }];
   }
-  if (query.location) filter.location = contains(query.location);
+  if (query.location) filter.location = containsText(query.location);
   if (query.level) filter.experienceLevel = query.level;
   if (query.type) filter.employmentType = query.type;
   return filter;
@@ -75,13 +72,6 @@ async function addMatches(userId, resume, jobs) {
   }));
 }
 
-// A page past the end becomes the last page, such as after deleting its last job.
-function getPageInfo(total, requestedPage) {
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const page = Math.min(requestedPage, totalPages);
-  return { total, totalPages, page, skip: (page - 1) * PAGE_SIZE };
-}
-
 async function findRankedPage(userId, resume, filter, requestedPage) {
   // Only what scoring needs, then the full details for one page.
   const candidates = await Job.find(filter)
@@ -91,7 +81,7 @@ async function findRankedPage(userId, resume, filter, requestedPage) {
 
   const ranked = await addMatches(userId, resume, candidates);
   ranked.sort((a, b) => b.match.score - a.match.score); // stable: ties stay newest first
-  const { skip, ...pageInfo } = getPageInfo(ranked.length, requestedPage);
+  const { skip, ...pageInfo } = getPageInfo(ranked.length, requestedPage, PAGE_SIZE);
   const page = ranked.slice(skip, skip + PAGE_SIZE);
 
   const details = await Job.find({ _id: { $in: page.map(({ job }) => job._id) } });
@@ -105,7 +95,8 @@ async function findRankedPage(userId, resume, filter, requestedPage) {
 }
 
 async function findNewestPage(userId, resume, filter, requestedPage) {
-  const { skip, ...pageInfo } = getPageInfo(await Job.countDocuments(filter), requestedPage);
+  const total = await Job.countDocuments(filter);
+  const { skip, ...pageInfo } = getPageInfo(total, requestedPage, PAGE_SIZE);
   const jobs = await Job.find(filter).sort(NEWEST_FIRST).skip(skip).limit(PAGE_SIZE);
   return { ...pageInfo, items: await addMatches(userId, resume, jobs) };
 }
@@ -148,13 +139,15 @@ export async function listJobs(user, query) {
 
 export async function getJobWithMatch(userId, jobId, resumeId) {
   const [job, resume] = await Promise.all([findJob(jobId), loadResume(userId, resumeId)]);
-  const [[{ match }], saved] = await Promise.all([
+  const [[{ match }], saved, application] = await Promise.all([
     addMatches(userId, resume, [job]),
     SavedJob.exists({ user: userId, job: jobId }),
+    findTrackedJob(userId, jobId),
   ]);
 
   return {
     job: { ...toPublicJob(job), isSaved: Boolean(saved) },
+    application,
     match,
     resume: resume && { id: resume.id, originalName: resume.originalName },
   };

@@ -1,10 +1,12 @@
 import mongoose from 'mongoose';
+import Application from '../models/Application.js';
 import Job from '../models/Job.js';
 import JobMatch from '../models/JobMatch.js';
 import SavedJob from '../models/SavedJob.js';
 import SkillGap from '../models/SkillGap.js';
 import ApiError from '../utils/ApiError.js';
 import hashText from '../utils/hashText.js';
+import { recordActivity, undoSavedJobActivity, unlinkActivity } from './activityService.js';
 
 const DUPLICATE_KEY = 11000;
 
@@ -90,23 +92,33 @@ export async function deleteJob(jobId) {
   await Promise.all([
     SavedJob.deleteMany({ job: jobId }),
     JobMatch.deleteMany({ job: jobId }),
-    // People keep their roadmap, just without the link to the job.
+    // People keep their roadmap and application, just without the link to the job.
     SkillGap.updateMany({ job: jobId }, { $set: { job: null } }),
+    Application.updateMany({ job: jobId }, { $set: { job: null } }),
+    unlinkActivity(jobId),
   ]);
   await Job.deleteOne({ _id: jobId });
 }
 
 export async function saveJob(userId, jobId) {
-  await findJob(jobId);
+  const job = await findJob(jobId);
   try {
     await SavedJob.create({ user: userId, job: jobId });
   } catch (error) {
     // Saving twice is fine: it is already saved.
-    if (error.code !== DUPLICATE_KEY) throw error;
+    if (error.code === DUPLICATE_KEY) return;
+    throw error;
   }
+  await recordActivity(userId, 'job_saved', {
+    subject: `${job.title} at ${job.company}`,
+    ref: job.id,
+  });
 }
 
 export async function unsaveJob(userId, jobId) {
   if (!mongoose.isObjectIdOrHexString(jobId)) throw jobNotFound();
   await SavedJob.deleteOne({ user: userId, job: jobId });
+  await undoSavedJobActivity(userId, jobId);
 }
+
+export const countSavedJobs = (userId) => SavedJob.countDocuments({ user: userId });

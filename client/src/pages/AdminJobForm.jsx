@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { createJob, fetchJob, updateJob } from '../api/jobs.js';
-import AppHeader from '../components/AppHeader.jsx';
 import Button from '../components/Button.jsx';
 import FormField from '../components/FormField.jsx';
 import { formatDate, LEVELS, TYPES } from '../components/jobs/jobLabels.js';
@@ -147,17 +146,14 @@ export default function AdminJobForm() {
   const { id } = useParams();
 
   return (
-    <>
-      <AppHeader />
-      <main className="mx-auto max-w-3xl px-6 py-10">
-        <Link to="/admin/jobs" className="text-sm font-medium text-teal-700 underline">
-          Back to manage jobs
-        </Link>
-        <h1 className="mt-6 text-3xl font-bold tracking-tight text-slate-900">
-          {id ? 'Edit job' : 'Add job'}
-        </h1>
-        {id ? <EditJob key={id} id={id} /> : <JobForm />}
-      </main>
-    </>
+    <main className="mx-auto max-w-3xl px-6 py-10">
+      <Link to="/admin/jobs" className="text-sm font-medium text-teal-700 underline">
+        Back to manage jobs
+      </Link>
+      <h1 className="mt-6 text-3xl font-bold tracking-tight text-slate-900">
+        {id ? 'Edit job' : 'Add job'}
+      </h1>
+      {id ? <EditJob key={id} id={id} /> : <JobForm />}
+    </main>
   );
 }

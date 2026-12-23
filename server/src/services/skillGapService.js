@@ -5,6 +5,7 @@ import { buildSkillGapPrompt } from '../prompts/skillGapPrompt.js';
 import { roadmapReplySchema, skillGapReplySchema } from '../schemas/skillGapSchema.js';
 import ApiError from '../utils/ApiError.js';
 import hashText from '../utils/hashText.js';
+import { recordActivity, undoTaskActivity, unlinkActivity } from './activityService.js';
 import { generateJson } from './geminiService.js';
 import { createSkillChecker } from './jobScoring.js';
 import { findJob } from './jobService.js';
@@ -17,6 +18,7 @@ const DUPLICATE_KEY = 11000;
 // Keeps a plan short enough to finish. The most urgent gaps come first.
 const MAX_ROADMAP_SKILLS = 8;
 const MAX_SAVE_ATTEMPTS = 5;
+const CURRENT_TASKS = 3;
 
 const notFound = () => new ApiError(404, 'Skill gap analysis not found');
 
@@ -110,6 +112,43 @@ export async function listSkillGaps(userId) {
   return gaps.map(toSummary);
 }
 
+// For the dashboard: the roadmap in use, or the latest target without one.
+export async function getLearningSummary(userId) {
+  const gaps = await SkillGap.find({ user: userId })
+    .sort({ updatedAt: -1 })
+    .limit(HISTORY_LIMIT)
+    .select('targetRole company roadmap');
+  const gap = gaps.find(({ roadmap }) => roadmap) ?? gaps[0];
+  if (!gap) return null;
+
+  const { id, targetRole, company, roadmap } = gap;
+  if (!roadmap) return { id, targetRole, company, roadmap: null };
+
+  const countSkills = (status) => roadmap.skills.filter((skill) => skill.status === status).length;
+  const next = getNextTask(roadmap);
+  const current = roadmap.skills.find((skill) => skill.id === next?.skillId);
+
+  return {
+    id,
+    targetRole,
+    company,
+    roadmap: {
+      skills: {
+        total: roadmap.skills.length,
+        completed: countSkills('completed'),
+        inProgress: countSkills('in-progress'),
+        remaining: countSkills('not-started'),
+      },
+      progress: getProgress(roadmap),
+      currentSkill: current?.name ?? null,
+      currentTasks: (current?.tasks ?? [])
+        .filter(({ isDone }) => !isDone)
+        .slice(0, CURRENT_TASKS)
+        .map(({ id: taskId, title }) => ({ id: taskId, title })),
+    },
+  };
+}
+
 export async function getSkillGap(userId, id) {
   return toFull(await findOwned(userId, id));
 }
@@ -117,6 +156,7 @@ export async function getSkillGap(userId, id) {
 export async function deleteSkillGap(userId, id) {
   const { deletedCount } = await SkillGap.deleteOne(ownedBy(userId, id));
   if (deletedCount === 0) throw notFound();
+  await unlinkActivity(id);
 }
 
 // --- Calling Gemini ---
@@ -175,7 +215,7 @@ async function runAnalysis(userId, resume, target, contentHash) {
   if (target.jobId) await findJob(target.jobId);
 
   try {
-    return await SkillGap.create({
+    const gap = await SkillGap.create({
       user: userId,
       resume: resume.id,
       resumeName: resume.originalName,
@@ -193,6 +233,13 @@ async function runAnalysis(userId, resume, target, contentHash) {
         createSkillChecker(resume.text),
       ),
     });
+    await recordActivity(userId, 'skill_gap_analyzed', {
+      subject: target.role,
+      detail: `${gap.result.scores.overall}% compatible`,
+      ref: gap.id,
+      resume: resume.id,
+    });
+    return gap;
   } catch (error) {
     if (error.code !== DUPLICATE_KEY) throw error;
     return SkillGap.findOne({ user: userId, resume: resume.id, contentHash });
@@ -280,11 +327,14 @@ function findRoadmap(gap) {
 // Status and tasks always agree: completed means every task is done, and not
 // started means none are.
 export async function updateSkill(userId, id, skillId, { status, currentLevel }) {
+  let changed;
+
   const gap = await changeSkillGap(userId, id, (current) => {
     const roadmap = findRoadmap(current);
     const skill = roadmap.skills.find((item) => item.id === skillId);
     if (!skill) throw new ApiError(404, 'Skill not found');
 
+    changed = { skill, wasCompleted: skill.status === 'completed' };
     if (currentLevel) skill.currentLevel = currentLevel;
     if (status) {
       skill.status = status;
@@ -294,21 +344,53 @@ export async function updateSkill(userId, id, skillId, { status, currentLevel })
     }
     roadmap.lastSkill = skill._id;
   });
+
+  const { skill, wasCompleted } = changed;
+  if (status === 'completed' && !wasCompleted) {
+    await recordActivity(userId, 'learning_skill_completed', {
+      subject: skill.name,
+      detail: gap.targetRole,
+      ref: gap.id,
+      resume: gap.resume,
+      task: skill.id,
+    });
+  } else if (status === 'in-progress') {
+    await undoTaskActivity(userId, [skill.id]);
+  } else if (status === 'not-started') {
+    await undoTaskActivity(userId, [skill.id, ...skill.tasks.map((task) => task.id)]);
+  }
   return toFull(gap);
 }
 
 export async function updateTask(userId, id, taskId, { isDone }) {
+  let changed;
+
   const gap = await changeSkillGap(userId, id, (current) => {
     const roadmap = findRoadmap(current);
     const skill = roadmap.skills.find(({ tasks }) => tasks.some((task) => task.id === taskId));
     if (!skill) throw new ApiError(404, 'Task not found');
 
-    skill.tasks.find((task) => task.id === taskId).isDone = isDone;
-    const done = skill.tasks.filter((task) => task.isDone).length;
+    const task = skill.tasks.find((item) => item.id === taskId);
+    changed = { title: task.title, skillId: skill.id, wasDone: task.isDone };
+    task.isDone = isDone;
+    const done = skill.tasks.filter((item) => item.isDone).length;
     if (done === skill.tasks.length) skill.status = 'completed';
     else if (done > 0) skill.status = 'in-progress';
     else if (skill.status === 'completed') skill.status = 'in-progress';
     roadmap.lastSkill = skill._id;
   });
+
+  if (isDone && !changed.wasDone) {
+    await recordActivity(userId, 'learning_task_completed', {
+      subject: changed.title,
+      detail: gap.targetRole,
+      ref: gap.id,
+      resume: gap.resume,
+      task: taskId,
+    });
+  } else if (!isDone) {
+    // The skill is no longer complete either.
+    await undoTaskActivity(userId, [taskId, changed.skillId]);
+  }
   return toFull(gap);
 }

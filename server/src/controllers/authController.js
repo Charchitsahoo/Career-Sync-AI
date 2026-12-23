@@ -11,3 +11,8 @@ export async function login(req, res) {
 export function getCurrentUser(req, res) {
   res.json({ success: true, data: { user: req.user } });
 }
+
+export async function updateCurrentUser(req, res) {
+  const user = await authService.updateName(req.user.id, req.body.name);
+  res.json({ success: true, data: { user } });
+}

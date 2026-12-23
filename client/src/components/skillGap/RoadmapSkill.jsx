@@ -20,7 +20,7 @@ export default function RoadmapSkill({ skill, isOpen, onToggle, pending, onSkill
   const done = tasks.filter(({ isDone }) => isDone).length;
 
   return (
-    <li id={`skill-${skill.id}`} className="scroll-mt-6 rounded-lg border border-slate-200">
+    <li id={`skill-${skill.id}`} className="scroll-mt-20 lg:scroll-mt-6 rounded-lg border border-slate-200">
       <h4>
         <button
           type="button"

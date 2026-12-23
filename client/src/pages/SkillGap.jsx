@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { fetchSkillGap } from '../api/skillGaps.js';
-import AppHeader from '../components/AppHeader.jsx';
 import { formatDate, LEVELS } from '../components/jobs/jobLabels.js';
 import LoadStatus from '../components/LoadStatus.jsx';
 import GapReport from '../components/skillGap/GapReport.jsx';
@@ -82,18 +81,15 @@ export default function SkillGap() {
   }, [id]);
 
   return (
-    <>
-      <AppHeader />
-      <main className="mx-auto max-w-4xl px-6 py-10">
-        <Link to="/skill-gaps" className="text-sm font-medium text-teal-700 underline">
-          Back to skill gap analysis
-        </Link>
-        {data ? (
-          <SkillGapContent key={data.id} initial={data} />
-        ) : (
-          <LoadStatus {...state} onRetry={reload} loadingText="Loading analysis" />
-        )}
-      </main>
-    </>
+    <main className="mx-auto max-w-4xl px-6 py-10">
+      <Link to="/skill-gaps" className="text-sm font-medium text-teal-700 underline">
+        Back to skill gap analysis
+      </Link>
+      {data ? (
+        <SkillGapContent key={data.id} initial={data} />
+      ) : (
+        <LoadStatus {...state} onRetry={reload} loadingText="Loading analysis" />
+      )}
+    </main>
   );
 }

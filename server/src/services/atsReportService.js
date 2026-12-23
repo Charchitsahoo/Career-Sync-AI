@@ -4,12 +4,15 @@ import AtsReport from '../models/AtsReport.js';
 import { buildAtsReportPrompt } from '../prompts/atsReportPrompt.js';
 import { atsReportSchema } from '../schemas/atsReportSchema.js';
 import ApiError from '../utils/ApiError.js';
+import { recordActivity, unlinkActivity } from './activityService.js';
 import { buildAtsReport } from './atsScoring.js';
 import { generateJson } from './geminiService.js';
 import { getResumeWithText } from './resumeService.js';
 
 const HISTORY_LIMIT = 50;
 const DUPLICATE_KEY = 11000;
+const SUMMARY_FIELDS =
+  'resumeName jobTitle company result.scores.overall result.matchingSkills result.matchingKeywords result.missingSkills createdAt';
 
 const notFound = () => new ApiError(404, 'Report not found');
 
@@ -19,6 +22,8 @@ const toSummary = (report) => ({
   jobTitle: report.jobTitle,
   company: report.company,
   overallScore: report.result.scores.overall,
+  matchingKeywords: [...report.result.matchingSkills, ...report.result.matchingKeywords],
+  missingSkills: report.result.missingSkills,
   createdAt: report.createdAt,
 });
 
@@ -38,8 +43,17 @@ export async function listReports(userId) {
   const reports = await AtsReport.find({ user: userId })
     .sort({ createdAt: -1 })
     .limit(HISTORY_LIMIT)
-    .select('resumeName jobTitle company result.scores.overall createdAt');
+    .select(SUMMARY_FIELDS);
   return reports.map(toSummary);
+}
+
+// For the dashboard.
+export async function getReportSummary(userId) {
+  const [total, latest] = await Promise.all([
+    AtsReport.countDocuments({ user: userId }),
+    AtsReport.findOne({ user: userId }).sort({ createdAt: -1 }).select(SUMMARY_FIELDS),
+  ]);
+  return { total, latest: latest && toSummary(latest) };
 }
 
 export async function getReport(userId, reportId) {
@@ -51,6 +65,7 @@ export async function getReport(userId, reportId) {
 export async function deleteReport(userId, reportId) {
   const { deletedCount } = await AtsReport.deleteOne(ownedBy(userId, reportId));
   if (deletedCount === 0) throw notFound();
+  await unlinkActivity(reportId);
 }
 
 async function runComparison(userId, resume, job, contentHash) {
@@ -69,7 +84,7 @@ async function runComparison(userId, resume, job, contentHash) {
   await getResumeWithText(userId, resume.id);
 
   try {
-    return await AtsReport.create({
+    const report = await AtsReport.create({
       user: userId,
       resume: resume.id,
       resumeName: resume.originalName,
@@ -78,6 +93,13 @@ async function runComparison(userId, resume, job, contentHash) {
       aiModel: model,
       result,
     });
+    await recordActivity(userId, 'ats_completed', {
+      subject: job.jobTitle || 'Untitled job',
+      detail: `Score ${result.scores.overall}`,
+      ref: report.id,
+      resume: resume.id,
+    });
+    return report;
   } catch (error) {
     if (error.code !== DUPLICATE_KEY) throw error;
     return AtsReport.findOne({ user: userId, resume: resume.id, contentHash });

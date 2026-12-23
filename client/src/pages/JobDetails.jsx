@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { fetchJob, reviewMatch } from '../api/jobs.js';
 import Card from '../components/analysis/Card.jsx';
-import AppHeader from '../components/AppHeader.jsx';
+import TrackJob from '../components/applications/TrackJob.jsx';
 import MatchBadges from '../components/ats/MatchBadges.jsx';
 import Button from '../components/Button.jsx';
 import ApplyLink from '../components/jobs/ApplyLink.jsx';
@@ -72,6 +72,7 @@ function JobContent({ data }) {
       <div className="flex flex-wrap items-center gap-3">
         {job.isOpen && <ApplyLink job={job} />}
         <SaveButton job={job} />
+        <TrackJob jobId={job.id} initial={data.application} />
         {resume && (
           <Link
             to={`/skill-gaps?jobId=${job.id}&resumeId=${resume.id}`}
@@ -101,7 +102,7 @@ function JobContent({ data }) {
         </Card>
       ) : (
         <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          <Link to="/dashboard" className="font-medium underline">
+          <Link to="/resumes" className="font-medium underline">
             Upload a resume
           </Link>{' '}
           to see how well this job matches you.
@@ -141,22 +142,19 @@ export default function JobDetails() {
   }
 
   return (
-    <>
-      <AppHeader />
-      <main className="mx-auto max-w-4xl px-6 py-10">
-        <Link
-          to="/jobs"
-          onClick={handleBack}
-          className="text-sm font-medium text-teal-700 underline"
-        >
-          Back to jobs
-        </Link>
-        {data ? (
-          <JobContent key={data.job.id} data={data} />
-        ) : (
-          <LoadStatus {...state} onRetry={reload} loadingText="Loading job" />
-        )}
-      </main>
-    </>
+    <main className="mx-auto max-w-4xl px-6 py-10">
+      <Link
+        to="/jobs"
+        onClick={handleBack}
+        className="text-sm font-medium text-teal-700 underline"
+      >
+        Back to jobs
+      </Link>
+      {data ? (
+        <JobContent key={data.job.id} data={data} />
+      ) : (
+        <LoadStatus {...state} onRetry={reload} loadingText="Loading job" />
+      )}
+    </main>
   );
 }

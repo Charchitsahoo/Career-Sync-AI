@@ -10,6 +10,11 @@ export async function loginUser(credentials) {
   return data.data;
 }
 
+export async function updateCurrentUser(changes) {
+  const { data } = await apiClient.patch('/auth/me', changes);
+  return data.data.user;
+}
+
 export async function fetchCurrentUser(signal) {
   const { data } = await apiClient.get('/auth/me', { signal });
   return data.data.user;

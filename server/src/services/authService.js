@@ -43,6 +43,16 @@ export async function login({ email, password }) {
   return createSession(user);
 }
 
+export async function updateName(userId, name) {
+  const user = await User.findOneAndUpdate(
+    { _id: userId },
+    { $set: { name } },
+    { returnDocument: 'after', runValidators: true },
+  );
+  if (!user) throw new ApiError(404, 'Account not found');
+  return toPublicUser(user);
+}
+
 export async function getUserFromToken(token) {
   const userId = readToken(token);
   const user = userId && (await User.findById(userId));

@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { deleteReport } from '../../api/atsReports.js';
+import { buttonClass } from '../Button.jsx';
+import MatchBadges from './MatchBadges.jsx';
+
+const MAX_COMPARED = 3;
 
 const actionClass =
   'rounded text-sm font-medium underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:opacity-50';
 
-function HistoryRow({ report, onDeleted }) {
+function HistoryRow({ report, onDeleted, selection }) {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState(null);
@@ -42,7 +46,22 @@ function HistoryRow({ report, onDeleted }) {
         <p className="text-lg font-semibold text-slate-900 tabular-nums">{report.overallScore}</p>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-5">
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <MatchBadges
+          title="Matching keywords"
+          items={report.matchingKeywords}
+          kind="matching"
+          emptyText="None found."
+        />
+        <MatchBadges
+          title="Missing skills"
+          items={report.missingSkills}
+          kind="missing"
+          emptyText="None missing."
+        />
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-5">
         {confirming ? (
           <>
             <span className="text-sm text-slate-800">Permanently delete this report?</span>
@@ -64,14 +83,32 @@ function HistoryRow({ report, onDeleted }) {
             </button>
           </>
         ) : (
-          <button
-            type="button"
-            aria-label={`Delete report for ${title}`}
-            className={`${actionClass} text-red-700`}
-            onClick={() => setConfirming(true)}
-          >
-            Delete
-          </button>
+          <>
+            <Link to={`/ats/${report.id}`} className={`${actionClass} text-teal-700`}>
+              View report
+            </Link>
+            {selection && (
+              <label className="flex items-center gap-2 text-sm text-slate-800">
+                <input
+                  type="checkbox"
+                  aria-label={`Compare report for ${title}`}
+                  checked={selection.isSelected}
+                  disabled={selection.isFull && !selection.isSelected}
+                  onChange={selection.toggle}
+                  className="size-4 accent-teal-700"
+                />
+                Compare
+              </label>
+            )}
+            <button
+              type="button"
+              aria-label={`Delete report for ${title}`}
+              className={`${actionClass} text-red-700`}
+              onClick={() => setConfirming(true)}
+            >
+              Delete
+            </button>
+          </>
         )}
       </div>
       {error && (
@@ -84,14 +121,46 @@ function HistoryRow({ report, onDeleted }) {
 }
 
 export default function AtsHistory({ reports, onDeleted }) {
+  const [chosen, setChosen] = useState([]);
+  // Leaves out reports deleted since they were chosen.
+  const selected = chosen.filter((id) => reports.some((report) => report.id === id));
+
+  const toggle = (id) =>
+    setChosen(selected.includes(id) ? selected.filter((item) => item !== id) : [...selected, id]);
+
   if (reports.length === 0) {
     return <p className="text-slate-600">No reports yet. Your results will be saved here.</p>;
   }
   return (
-    <ul className="divide-y divide-slate-200 border-y border-slate-200">
-      {reports.map((report) => (
-        <HistoryRow key={report.id} report={report} onDeleted={onDeleted} />
-      ))}
-    </ul>
+    <>
+      {reports.length > 1 && (
+        <div className="mb-4 flex min-h-9 flex-wrap items-center gap-4">
+          {selected.length > 1 && (
+            <Link to={`/ats/compare?ids=${selected.join(',')}`} className={buttonClass}>
+              Compare {selected.length} reports
+            </Link>
+          )}
+          <p className="text-sm text-slate-600">
+            Tick two or three reports to compare them side by side.
+          </p>
+        </div>
+      )}
+      <ul className="divide-y divide-slate-200 border-y border-slate-200">
+        {reports.map((report) => (
+          <HistoryRow
+            key={report.id}
+            report={report}
+            onDeleted={onDeleted}
+            selection={
+              reports.length > 1 && {
+                isSelected: selected.includes(report.id),
+                isFull: selected.length >= MAX_COMPARED,
+                toggle: () => toggle(report.id),
+              }
+            }
+          />
+        ))}
+      </ul>
+    </>
   );
 }

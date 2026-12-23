@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { fetchCurrentUser, loginUser, registerUser } from '../api/auth.js';
+import { fetchCurrentUser, loginUser, registerUser, updateCurrentUser } from '../api/auth.js';
 import { setSessionExpiredHandler } from '../api/client.js';
 import { clearToken, getToken, saveToken } from '../api/tokenStorage.js';
 
@@ -44,6 +44,10 @@ export function AuthProvider({ children }) {
     ...state,
     login: async (credentials) => startSession(await loginUser(credentials)),
     register: async (details) => startSession(await registerUser(details)),
+    rename: async (name) => {
+      const user = await updateCurrentUser({ name });
+      setState((current) => ({ ...current, user }));
+    },
     logout,
     retry: () => {
       setState({ status: 'loading', user: null, error: null });

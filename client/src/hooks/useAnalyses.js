@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import * as api from '../api/analyses.js';
 
-export default function useAnalyses(resumeId) {
+// initialId: the analysis to show first, such as from a link.
+export default function useAnalyses(resumeId, initialId = null) {
   const [attempt, setAttempt] = useState(0);
   const [overview, setOverview] = useState({ status: 'loading', data: null, error: null });
-  const [selectedId, setSelectedId] = useState(null);
+  const [selectedId, setSelectedId] = useState(initialId);
   const [analysis, setAnalysis] = useState({ data: null, error: null });
   const [run, setRun] = useState({ busy: false, error: null, done: false });
 

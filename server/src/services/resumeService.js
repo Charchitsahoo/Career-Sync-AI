@@ -5,6 +5,7 @@ import JobMatch from '../models/JobMatch.js';
 import Resume from '../models/Resume.js';
 import SkillGap from '../models/SkillGap.js';
 import ApiError from '../utils/ApiError.js';
+import { deleteResumeActivity, recordActivity } from './activityService.js';
 import { extractResumeText } from './textExtractionService.js';
 
 const MAX_RESUMES_PER_USER = 5;
@@ -51,7 +52,13 @@ export async function createResume(userId, file) {
       `You can store up to ${MAX_RESUMES_PER_USER} resumes. Replace or delete one first.`,
     );
   }
-  return toPublicResume(await Resume.create({ user: userId, ...(await buildContent(file)) }));
+  const resume = await Resume.create({ user: userId, ...(await buildContent(file)) });
+  await recordActivity(userId, 'resume_uploaded', {
+    subject: resume.originalName,
+    ref: resume.id,
+    resume: resume.id,
+  });
+  return toPublicResume(resume);
 }
 
 // The old resume is only overwritten once the new file has been read.
@@ -66,6 +73,11 @@ export async function replaceResume(userId, resumeId, file) {
     { returnDocument: 'after', runValidators: true },
   );
   if (!resume) throw notFound();
+  await recordActivity(userId, 'resume_replaced', {
+    subject: resume.originalName,
+    ref: resume.id,
+    resume: resume.id,
+  });
   return toPublicResume(resume);
 }
 
@@ -79,5 +91,6 @@ export async function deleteResume(userId, resumeId) {
   await AtsReport.deleteMany({ user: userId, resume: resumeId });
   await JobMatch.deleteMany({ user: userId, resume: resumeId });
   await SkillGap.deleteMany({ user: userId, resume: resumeId });
+  await deleteResumeActivity(userId, resumeId);
   await Resume.deleteOne(filter);
 }

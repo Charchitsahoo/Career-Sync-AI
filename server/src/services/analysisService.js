@@ -4,10 +4,12 @@ import Analysis from '../models/Analysis.js';
 import { buildResumeAnalysisPrompt } from '../prompts/resumeAnalysisPrompt.js';
 import { resumeAnalysisSchema } from '../schemas/resumeAnalysisSchema.js';
 import ApiError from '../utils/ApiError.js';
+import { recordActivity } from './activityService.js';
 import { generateJson } from './geminiService.js';
 import { getResumeWithText } from './resumeService.js';
 
 const HISTORY_LIMIT = 20;
+const RECENT_LIMIT = 6;
 const DUPLICATE_KEY = 11000;
 
 const hashText = (text) => createHash('sha256').update(text).digest('hex');
@@ -25,6 +27,29 @@ const toFullAnalysis = (analysis) => ({
   truncated: analysis.truncated,
   result: analysis.result,
 });
+
+// For the dashboard: the latest analyses of all resumes, and what the newest says.
+export async function getAnalysisSummary(userId) {
+  const [total, recent] = await Promise.all([
+    Analysis.countDocuments({ user: userId }),
+    Analysis.find({ user: userId })
+      .sort({ createdAt: -1 })
+      .limit(RECENT_LIMIT)
+      .select(
+        'resume resumeName result.scores.overall result.strengths result.weaknesses result.suggestions createdAt',
+      ),
+  ]);
+
+  return {
+    total,
+    history: recent.map((item) => ({ ...toSummary(item), resumeId: String(item.resume) })),
+    insights: recent[0] && {
+      strengths: recent[0].result.strengths,
+      weaknesses: recent[0].result.weaknesses,
+      suggestions: recent[0].result.suggestions,
+    },
+  };
+}
 
 // currentAnalysisId is null when the resume's present text was never analysed.
 export async function getAnalysisOverview(userId, resumeId) {
@@ -65,7 +90,7 @@ async function runAnalysis(userId, resume, contentHash) {
   await getResumeWithText(userId, resume.id);
 
   try {
-    return await Analysis.create({
+    const analysis = await Analysis.create({
       user: userId,
       resume: resume.id,
       resumeName: resume.originalName,
@@ -74,6 +99,13 @@ async function runAnalysis(userId, resume, contentHash) {
       truncated,
       result,
     });
+    await recordActivity(userId, 'resume_analyzed', {
+      subject: resume.originalName,
+      detail: `Score ${result.scores.overall}`,
+      ref: analysis.id,
+      resume: resume.id,
+    });
+    return analysis;
   } catch (error) {
     if (error.code !== DUPLICATE_KEY) throw error;
     return Analysis.findOne({ user: userId, resume: resume.id, contentHash });

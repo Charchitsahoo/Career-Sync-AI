@@ -10,7 +10,7 @@ const label = (name, max = 150) =>
     .min(1, `Enter the ${name}`)
     .max(max, `Use ${max} characters or fewer`);
 
-function isPublicWebUrl(value) {
+export function isPublicWebUrl(value) {
   if (!URL.canParse(value)) return false;
   const { protocol, hostname, username } = new URL(value);
   return ['http:', 'https:'].includes(protocol) && hostname.includes('.') && !username;

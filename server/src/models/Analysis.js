@@ -18,5 +18,6 @@ const analysisSchema = new mongoose.Schema(
 
 analysisSchema.index({ resume: 1, contentHash: 1 }, { unique: true });
 analysisSchema.index({ user: 1, resume: 1, createdAt: -1 });
+analysisSchema.index({ user: 1, createdAt: -1 });
 
 export default mongoose.model('Analysis', analysisSchema);

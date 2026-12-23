@@ -1,7 +1,6 @@
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import AnalysisHistory from '../components/analysis/AnalysisHistory.jsx';
 import AnalysisReport from '../components/analysis/AnalysisReport.jsx';
-import AppHeader from '../components/AppHeader.jsx';
 import Button from '../components/Button.jsx';
 import useAnalyses from '../hooks/useAnalyses.js';
 
@@ -46,9 +45,9 @@ function AnalyzePanel({ hasHistory, run, onAnalyze }) {
   );
 }
 
-function AnalysisContent({ resumeId }) {
+function AnalysisContent({ resumeId, initialId }) {
   const { status, data, error, analysis, analysisError, selectedId, select, run, analyze, retry } =
-    useAnalyses(resumeId);
+    useAnalyses(resumeId, initialId);
 
   if (status === 'loading') {
     return (
@@ -114,18 +113,17 @@ function AnalysisContent({ resumeId }) {
 
 export default function ResumeAnalysis() {
   const { id } = useParams();
+  const [params] = useSearchParams();
+  const initialId = params.get('analysisId') ?? undefined;
 
   return (
-    <>
-      <AppHeader />
-      <main className="mx-auto max-w-4xl px-6 py-10">
-        <Link to="/dashboard" className="text-sm font-medium text-teal-700 underline">
-          Back to your resumes
-        </Link>
-        <div className="mt-6">
-          <AnalysisContent key={id} resumeId={id} />
-        </div>
-      </main>
-    </>
+    <main className="mx-auto max-w-4xl px-6 py-10">
+      <Link to="/resumes" className="text-sm font-medium text-teal-700 underline">
+        Back to your resumes
+      </Link>
+      <div className="mt-6">
+        <AnalysisContent key={`${id}-${initialId}`} resumeId={id} initialId={initialId} />
+      </div>
+    </main>
   );
 }
